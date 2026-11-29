@@ -62,6 +62,16 @@ Rules:
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
+// The phone's image picker can compress a PNG to JPEG but still label it PNG,
+// and Claude rejects a mismatch, so read the real type from the file's first bytes
+function detectMediaType(base64, fallback) {
+  if (base64.startsWith("/9j/")) return "image/jpeg";
+  if (base64.startsWith("iVBORw0KGgo")) return "image/png";
+  if (base64.startsWith("R0lGOD")) return "image/gif";
+  if (base64.startsWith("UklGR")) return "image/webp";
+  return fallback;
+}
+
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: "15mb" })); 
@@ -83,7 +93,10 @@ app.post("/parse-receipt", async (req, res) => {
         {
           role: "user",
           content: [
-            { type: "image", source: { type: "base64", media_type: mediaType, data: imageBase64 } },
+            {
+              type: "image",
+              source: { type: "base64", media_type: detectMediaType(imageBase64, mediaType), data: imageBase64 },
+            },
             { type: "text", text: "Extract this receipt." },
           ],
         },
