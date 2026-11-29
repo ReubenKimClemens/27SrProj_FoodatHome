@@ -14,12 +14,22 @@ export const Colors = {
   warningLight: "#FFF0E5",
   borderSecondary: "#DADBDD",
   progressTrack: "rgba(120, 120, 120, 0.20)",
-  // Nav bar and quick actions, from the FaH Design System
+  // FaH Design System (Figma). Names follow the Figma variables they come from.
+  textPrimary: "#1C1A17", // text/primary
   brandButton: "#457E3B", // brand/button
+  brandText: "#0B8442", // brand/text
+  brandTintText: "#2E5627", // brand/tint-text
   iconBrand: "#386A30", // icon/brand
   iconPrimary: "#1C1A17", // icon/primary
-  tabSelection: "rgba(69, 126, 59, 0.10)", // brand/button at 10%
   accentOrange: "#BC6314", // support/accent
+  errorBg: "#FFF2F0", // red/50
+  errorText: "#963A34", // error/text
+  progressTrackBrand: "#E1F3DE", // progress-bar/track
+  homeHeaderBg: "#EEFBF0",
+  budgetBg: "#F2EDFB",
+  budgetText: "#835EC0",
+  budgetTrack: "#DBDBDB",
+  tabSelection: "rgba(69, 126, 59, 0.10)", // brand/button at 10%
   scrim: "rgba(28, 26, 23, 0.55)", // text/primary at 55%
   scrimOnPage: "#817F7D", // scrim over bgPagePrimary, for the area around the nav bar
 };

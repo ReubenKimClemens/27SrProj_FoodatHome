@@ -8,6 +8,7 @@ import { CategoryChip } from "@/components/CategoryChip";
 import { IconButton } from "@/components/IconButton";
 import { InputField } from "@/components/InputField";
 import { CATEGORIES } from "@/lib/categories";
+import { parseDateString } from "@/lib/dates";
 import { COLORS, RADIUS } from "@/lib/theme";
 import { Typography } from "@/constants/theme";
 
@@ -19,6 +20,7 @@ export type ItemFormData = {
   unit: string;
   date: string;
   note: string;
+  expiresOn?: string;
 };
 
 export type ItemModalInitialData = {
@@ -29,6 +31,7 @@ export type ItemModalInitialData = {
   unit?: string;
   date?: string;
   note?: string;
+  expiresOn?: string;
 };
 
 type ItemModalProps = {
@@ -38,9 +41,19 @@ type ItemModalProps = {
   onClose: () => void;
   onSubmit: (data: ItemFormData) => void;
   onDelete?: () => void;
+  // Shows an "Expires" date field, used where expiration matters (Home's "Coming up")
+  showExpiry?: boolean;
 };
 
-export function ItemModal({ visible, title, initialData = null, onClose, onSubmit, onDelete }: ItemModalProps) {
+export function ItemModal({
+  visible,
+  title,
+  initialData = null,
+  onClose,
+  onSubmit,
+  onDelete,
+  showExpiry = false,
+}: ItemModalProps) {
   const insets = useSafeAreaInsets();
   const [formKey, setFormKey] = useState(0);
   const keyboard = useAnimatedKeyboard();
@@ -63,6 +76,7 @@ export function ItemModal({ visible, title, initialData = null, onClose, onSubmi
               key={formKey}
               initialData={initialData}
               isEditMode={!!initialData}
+              showExpiry={showExpiry}
               onReset={() => setFormKey((key) => key + 1)}
               onSubmit={(data) => {
                 onSubmit(data);
@@ -104,12 +118,13 @@ function normalizePriceInput(value: string) {
 type ItemFormProps = {
   initialData: ItemModalInitialData | null;
   isEditMode: boolean;
+  showExpiry: boolean;
   onReset: () => void;
   onSubmit: (data: ItemFormData) => void;
   onDelete?: () => void;
 };
 
-function ItemForm({ initialData, isEditMode, onReset, onSubmit, onDelete }: ItemFormProps) {
+function ItemForm({ initialData, isEditMode, showExpiry, onReset, onSubmit, onDelete }: ItemFormProps) {
   const [itemName, setItemName] = useState(initialData?.itemName ?? "");
   const [price, setPrice] = useState<number | null>(initialData?.price ?? null);
   const [priceInput, setPriceInput] = useState(formatPrice(initialData?.price ?? null));
@@ -118,20 +133,31 @@ function ItemForm({ initialData, isEditMode, onReset, onSubmit, onDelete }: Item
   const [unit, setUnit] = useState(initialData?.unit ?? "");
   const [date, setDate] = useState(initialData?.date ?? "");
   const [note, setNote] = useState(initialData?.note ?? "");
+  const [expiresOn, setExpiresOn] = useState(initialData?.expiresOn ?? "");
   const [showErrors, setShowErrors] = useState(false);
 
   const itemNameError = !itemName.trim() ? "Item name is required." : "";
   const priceError =
     price === null ? "Price is required." : !Number.isFinite(price) || price < 0 ? "Enter a valid price." : "";
   const categoryError = !category ? "Category is required." : "";
-  const isValid = !itemNameError && !priceError && !categoryError;
+  const expiresError = showExpiry && !parseDateString(expiresOn) ? "Enter a date like 2026-12-31." : "";
+  const isValid = !itemNameError && !priceError && !categoryError && !expiresError;
 
   function handleSubmit() {
     if (!isValid || price === null) {
       setShowErrors(true);
       return;
     }
-    onSubmit({ itemName: itemName.trim(), price, category, quantity, unit, date, note });
+    onSubmit({
+      itemName: itemName.trim(),
+      price,
+      category,
+      quantity,
+      unit,
+      date,
+      note,
+      ...(showExpiry ? { expiresOn } : {}),
+    });
   }
 
   function handlePriceChange(text: string) {
@@ -217,6 +243,16 @@ function ItemForm({ initialData, isEditMode, onReset, onSubmit, onDelete }: Item
           </View>
         </View>
 
+        {showExpiry ? (
+          <InputField
+            label="Expires"
+            required
+            value={expiresOn}
+            onChangeText={setExpiresOn}
+            placeholder="YYYY-MM-DD"
+            error={showErrors ? expiresError : ""}
+          />
+        ) : null}
         <InputField label="Date Added" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
         <InputField label="Note" value={note} onChangeText={setNote} multiline style={styles.note} />
 

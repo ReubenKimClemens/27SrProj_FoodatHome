@@ -6,14 +6,15 @@ type Props = {
   value: number;
   max: number;
   color: string;
+  trackColor?: string;
 };
 
-export default function ProgressBar({ value, max, color }: Props) {
+export default function ProgressBar({ value, max, color, trackColor = Colors.progressTrack }: Props) {
   const percentage = max > 0 ? Math.min(Math.max((value / max) * 100, 0), 100) : 0;
 
   return (
     <View
-      style={styles.track}
+      style={[styles.track, { backgroundColor: trackColor }]}
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(percentage) }}
     >
@@ -26,7 +27,6 @@ const styles = StyleSheet.create({
   track: {
     width: "100%",
     height: 6,
-    backgroundColor: Colors.progressTrack,
     borderRadius: 999,
     overflow: "hidden",
   },

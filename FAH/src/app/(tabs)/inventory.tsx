@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
-import { router, useLocalSearchParams } from "expo-router";
-import { useRef, useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -10,21 +10,16 @@ import { IconButton } from "@/components/IconButton";
 import { ItemModal, type ItemFormData } from "@/components/ItemModal";
 import { SwipeableItem } from "@/components/SwipeableItem";
 import { CATEGORIES } from "@/lib/categories";
-import { SAMPLE_INVENTORY, type InventoryItem } from "@/lib/mockInventory";
+import { parseDateString, toDateString } from "@/lib/dates";
+import { addInventoryItem, deleteInventoryItem, errorMessage, getInventory, updateInventoryItem } from "@/lib/foodData";
+import type { InventoryItem } from "@/lib/inventory";
 import { COLORS, RADIUS } from "@/lib/theme";
 import { Layout, Typography } from "@/constants/theme";
 
 type SortOrder = "Newest First" | "Oldest First";
 
 function dateInputToIso(value: string): string | null {
-  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) return null;
-  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).toISOString();
-}
-
-function isoToDateInput(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return parseDateString(value)?.toISOString() ?? null;
 }
 
 function fieldsFromForm(data: ItemFormData) {
@@ -39,18 +34,25 @@ function fieldsFromForm(data: ItemFormData) {
 }
 
 export default function InventoryScreen() {
-  const [allItems, setAllItems] = useState<InventoryItem[]>(SAMPLE_INVENTORY);
+  const [allItems, setAllItems] = useState<InventoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [view, setView] = useState<"list" | "grid">("list");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [sortOrder, setSortOrder] = useState<SortOrder>("Newest First");
   const [searchQuery, setSearchQuery] = useState("");
   const [addModalOpen, setAddModalOpen] = useState(false);
-  // "Add item" in the quick actions menu opens this screen with ?add=1
-  const { add } = useLocalSearchParams<{ add?: string }>();
-  const showAddModal = addModalOpen || add === "1";
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
   const [lastAddedItem, setLastAddedItem] = useState<InventoryItem | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // "Add item" in the quick actions menu opens this screen with ?add=1
+  const { add } = useLocalSearchParams<{ add?: string }>();
+  const showAddModal = addModalOpen || add === "1";
+
+  function closeAddModal() {
+    setAddModalOpen(false);
+    if (add) router.setParams({ add: undefined });
+  }
 
   const query = searchQuery.trim().toLowerCase();
   const filteredAndSortedItems = allItems
@@ -61,33 +63,72 @@ export default function InventoryScreen() {
       return sortOrder === "Newest First" ? diff : -diff;
     });
 
-  function handleDelete(itemId: number) {
-    setAllItems((current) => current.filter((item) => item.id !== itemId));
+  // Reload every time the tab opens so items saved from Scan show up
+  useFocusEffect(
+    useCallback(() => {
+      getInventory()
+        .then((items) => {
+          setAllItems(items);
+          setError("");
+        })
+        .catch((e) => setError(errorMessage(e)))
+        .finally(() => setLoading(false));
+    }, []),
+  );
+
+  // Show the change right away, put it back if the save fails
+  async function saveOrUndo(nextItems: InventoryItem[], save: () => Promise<void>) {
+    const before = allItems;
+    setAllItems(nextItems);
+    setError("");
+    try {
+      await save();
+    } catch (e) {
+      setAllItems(before);
+      setError(errorMessage(e));
+    }
+  }
+
+  function handleDelete(itemId: string) {
+    saveOrUndo(
+      allItems.filter((item) => item.id !== itemId),
+      () => deleteInventoryItem(itemId),
+    );
   }
 
   function consumeOne(item: InventoryItem) {
     if (item.quantity <= 1) {
       handleDelete(item.id);
-    } else {
-      setAllItems((current) => current.map((i) => (i.id === item.id ? { ...i, quantity: i.quantity - 1 } : i)));
+      return;
     }
+    const updated = { ...item, quantity: item.quantity - 1 };
+    saveOrUndo(
+      allItems.map((i) => (i.id === item.id ? updated : i)),
+      () => updateInventoryItem(updated),
+    );
   }
 
-  function closeAddModal() {
-    setAddModalOpen(false);
-    if (add) router.setParams({ add: undefined });
-  }
-
-  function handleAdd(data: ItemFormData) {
-    const newItem: InventoryItem = {
-      id: Date.now(),
+  async function handleAdd(data: ItemFormData) {
+    const fields = {
       ...fieldsFromForm(data),
       createdAt: dateInputToIso(data.date) ?? new Date().toISOString(),
     };
-    setAllItems((current) => [...current, newItem]);
-    setLastAddedItem(newItem);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setLastAddedItem(null), 4000);
+    // Show it right away with a temporary id, then swap in the saved row
+    const tempId = `temp-${Date.now()}`;
+    setAllItems((current) => [...current, { id: tempId, ...fields }]);
+    setError("");
+
+    try {
+      const saved = await addInventoryItem(fields);
+      setAllItems((current) => current.map((item) => (item.id === tempId ? saved : item)));
+      // Only offer Undo once it has a real id to delete
+      setLastAddedItem(saved);
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+      toastTimer.current = setTimeout(() => setLastAddedItem(null), 4000);
+    } catch (e) {
+      setAllItems((current) => current.filter((item) => item.id !== tempId));
+      setError(errorMessage(e));
+    }
   }
 
   function handleUndoAdd() {
@@ -98,12 +139,14 @@ export default function InventoryScreen() {
 
   function handleEdit(data: ItemFormData) {
     if (!editingItem) return;
-    setAllItems((current) =>
-      current.map((item) =>
-        item.id === editingItem.id
-          ? { ...item, ...fieldsFromForm(data), createdAt: dateInputToIso(data.date) ?? item.createdAt }
-          : item,
-      ),
+    const updated = {
+      ...editingItem,
+      ...fieldsFromForm(data),
+      createdAt: dateInputToIso(data.date) ?? editingItem.createdAt,
+    };
+    saveOrUndo(
+      allItems.map((item) => (item.id === updated.id ? updated : item)),
+      () => updateInventoryItem(updated),
     );
   }
 
@@ -114,6 +157,8 @@ export default function InventoryScreen() {
           <Text style={styles.title}>Inventory</Text>
           <IconButton name="plus" label="Add new item" onPress={() => setAddModalOpen(true)} size={28} />
         </View>
+
+        {error ? <Text style={styles.error}>{error}</Text> : null}
 
         <View style={styles.search}>
           <Feather name="search" size={18} color={COLORS.textSecondary} />
@@ -194,7 +239,9 @@ export default function InventoryScreen() {
           </View>
         )}
 
-        {filteredAndSortedItems.length === 0 ? <Text style={styles.empty}>No items found.</Text> : null}
+        {filteredAndSortedItems.length === 0 ? (
+          <Text style={styles.empty}>{loading ? "Loading…" : "No items found."}</Text>
+        ) : null}
       </ScrollView>
 
       {lastAddedItem ? (
@@ -216,7 +263,7 @@ export default function InventoryScreen() {
       <ItemModal
         visible={editingItem !== null}
         title="Edit Item"
-        initialData={editingItem && { ...editingItem, date: isoToDateInput(editingItem.createdAt) }}
+        initialData={editingItem && { ...editingItem, date: toDateString(new Date(editingItem.createdAt)) }}
         onClose={() => setEditingItem(null)}
         onSubmit={handleEdit}
         onDelete={() => editingItem && handleDelete(editingItem.id)}
@@ -309,6 +356,10 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     justifyContent: "space-between",
     rowGap: 16,
+  },
+  error: {
+    ...Typography.bodySm,
+    color: COLORS.textDanger,
   },
   empty: {
     ...Typography.bodyMd,
