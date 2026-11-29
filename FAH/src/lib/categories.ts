@@ -1,3 +1,6 @@
+import type { MaterialCommunityIcons } from "@expo/vector-icons";
+import type { ComponentProps } from "react";
+
 export const CATEGORIES = [
   "Produce",
   "Protein",
@@ -38,4 +41,25 @@ const DEFAULT_CATEGORY_COLOR: CategoryColor = { light: "#F7F7F7", dark: "#111215
 export function getCategoryColor(category: string): CategoryColor {
   if (category === "All") return ALL_CATEGORY_COLOR;
   return CATEGORY_COLORS[category as Category] ?? DEFAULT_CATEGORY_COLOR;
+}
+
+export type CategoryIconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
+
+const CATEGORY_ICONS: Record<string, CategoryIconName> = {
+  Produce: "leaf",
+  Protein: "food-drumstick-outline",
+  Wheat: "bread-slice-outline",
+  Dairy: "cup-outline",
+  Drinks: "bottle-soda-outline",
+  Snacks: "cookie-outline",
+  Pantry: "package-variant",
+  Sauces: "bottle-tonic-outline",
+  Spices: "shaker-outline",
+  Leftover: "food-takeout-box-outline",
+  Frozen: "snowflake",
+  Misc: "basket-outline",
+};
+
+export function getCategoryIcon(category: string): CategoryIconName {
+  return CATEGORY_ICONS[category] ?? "basket-outline";
 }

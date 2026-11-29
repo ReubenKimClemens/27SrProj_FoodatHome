@@ -85,9 +85,10 @@ type ItemRow = {
   notes: string | null;
   created_at: string;
   expires_on: string | null;
+  storage: Storage | null;
 };
 
-const ITEM_COLUMNS = "id, item_name, quantity, unit_name, unit_price, category, notes, created_at, expires_on";
+const ITEM_COLUMNS = "id, item_name, quantity, unit_name, unit_price, category, notes, created_at, expires_on, storage";
 
 // The database defaults unit_name to "Quantity", which the app shows as no unit
 function toInventoryItem(row: ItemRow): InventoryItem {
@@ -101,6 +102,7 @@ function toInventoryItem(row: ItemRow): InventoryItem {
     note: row.notes ?? "",
     createdAt: row.created_at,
     expiresOn: row.expires_on ?? undefined,
+    storage: row.storage ?? undefined,
   };
 }
 
@@ -369,6 +371,37 @@ export async function getShoppingLists(): Promise<ShoppingListSummary[]> {
     bought: list.shopping_list_items.filter((item) => item.is_checked).length,
     total: list.shopping_list_items.length,
   }));
+}
+
+// Adds to the household's newest list, starting one if there isn't any yet
+export async function addToShoppingList(itemName: string): Promise<void> {
+  const { userId, householdId } = await getAccount();
+  const message = "Couldn't add it to your shopping list.";
+
+  const found = await supabase
+    .from("shopping_list")
+    .select("id")
+    .eq("household_id", householdId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (found.error) fail(found.error, message);
+
+  let listId: string | undefined = found.data?.id;
+  if (!listId) {
+    const created = await supabase
+      .from("shopping_list")
+      .insert({ household_id: householdId, user_id: userId, list_name: "Shopping list" })
+      .select("id")
+      .single();
+    if (created.error) fail(created.error, message);
+    listId = created.data.id;
+  }
+
+  const { error } = await supabase
+    .from("shopping_list_items")
+    .insert({ shopping_list_id: listId, user_id: userId, item_name: itemName, is_checked: false });
+  if (error) fail(error, message);
 }
 
 export async function getCategoryCounts(): Promise<Record<Category, number>> {

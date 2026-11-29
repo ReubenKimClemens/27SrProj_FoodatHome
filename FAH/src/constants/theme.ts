@@ -32,6 +32,11 @@ export const Colors = {
   tabSelection: "rgba(69, 126, 59, 0.10)", // brand/button at 10%
   scrim: "rgba(28, 26, 23, 0.55)", // text/primary at 55%
   scrimOnPage: "#817F7D", // scrim over bgPagePrimary, for the area around the nav bar
+  brandTintBg: "#E1F3DE", // selected filter chips
+  warningBg: "#FCF0D2", // "expiring soon" badge
+  warningText: "#7A5A0B",
+  chipBg: "#F2F1EF", // unselected chips and the filter button
+  toastBg: "#1C1A17",
 };
 
 export const Fonts = {
