@@ -14,6 +14,14 @@ export const Colors = {
   warningLight: "#FFF0E5",
   borderSecondary: "#DADBDD",
   progressTrack: "rgba(120, 120, 120, 0.20)",
+  // Nav bar and quick actions, from the FaH Design System
+  brandButton: "#457E3B", // brand/button
+  iconBrand: "#386A30", // icon/brand
+  iconPrimary: "#1C1A17", // icon/primary
+  tabSelection: "rgba(69, 126, 59, 0.10)", // brand/button at 10%
+  accentOrange: "#BC6314", // support/accent
+  scrim: "rgba(28, 26, 23, 0.55)", // text/primary at 55%
+  scrimOnPage: "#817F7D", // scrim over bgPagePrimary, for the area around the nav bar
 };
 
 export const Fonts = {
@@ -46,4 +54,6 @@ export const Layout = {
 export const Shadows = {
   card: "0px 1px 4px rgba(12, 12, 13, 0.05), 0px 1px 4px rgba(12, 12, 13, 0.10)",
   navBar: "0px -1px 4px rgba(0, 0, 0, 0.1), 0px -1px 2px rgba(0, 0, 0, 0.06)",
+  tabBar: "0px 8px 41px rgba(0, 0, 0, 0.12)",
+  tabPlus: "0px 2px 8px -2px rgba(13, 18, 18, 0.05), 0px 1px 2px rgba(13, 18, 18, 0.1)",
 };

@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -44,6 +45,9 @@ export default function InventoryScreen() {
   const [sortOrder, setSortOrder] = useState<SortOrder>("Newest First");
   const [searchQuery, setSearchQuery] = useState("");
   const [addModalOpen, setAddModalOpen] = useState(false);
+  // "Add item" in the quick actions menu opens this screen with ?add=1
+  const { add } = useLocalSearchParams<{ add?: string }>();
+  const showAddModal = addModalOpen || add === "1";
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
   const [lastAddedItem, setLastAddedItem] = useState<InventoryItem | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -67,6 +71,11 @@ export default function InventoryScreen() {
     } else {
       setAllItems((current) => current.map((i) => (i.id === item.id ? { ...i, quantity: i.quantity - 1 } : i)));
     }
+  }
+
+  function closeAddModal() {
+    setAddModalOpen(false);
+    if (add) router.setParams({ add: undefined });
   }
 
   function handleAdd(data: ItemFormData) {
@@ -198,9 +207,9 @@ export default function InventoryScreen() {
       ) : null}
 
       <ItemModal
-        visible={addModalOpen}
+        visible={showAddModal}
         title="Add New Item"
-        onClose={() => setAddModalOpen(false)}
+        onClose={closeAddModal}
         onSubmit={handleAdd}
       />
 
