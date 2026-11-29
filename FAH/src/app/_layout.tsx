@@ -14,6 +14,7 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const [loaded, error] = useFonts({ Quicksand_700Bold, Nunito_500Medium, Nunito_700Bold });
   const user = useAuthUser();
+  // Wait for the saved login so the login screen doesn't flash first
   const authLoaded = useAuthLoaded();
   const ready = (loaded || !!error) && authLoaded;
 
@@ -21,7 +22,6 @@ export default function RootLayout() {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
 
-  // Wait for the saved login too, so logged-in users don't flash the login screen.
   if (!ready) return null;
 
   return (
