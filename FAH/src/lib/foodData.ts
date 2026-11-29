@@ -73,6 +73,81 @@ export async function getAccount(): Promise<Account> {
   return account;
 }
 
+// Setup (onboarding) --------------------------------------------------------
+
+export async function isOnboarded(): Promise<boolean> {
+  const { userId } = await getAccount();
+  const { data, error } = await supabase.from("user").select("onboarded_at").eq("id", userId).single();
+  if (error) fail(error, "Couldn't load your account.");
+  return data.onboarded_at !== null;
+}
+
+export async function finishOnboarding(): Promise<void> {
+  const { userId } = await getAccount();
+  const { error } = await supabase
+    .from("user")
+    .update({ onboarded_at: new Date().toISOString() })
+    .eq("id", userId);
+  if (error) fail(error, "Couldn't finish setup.");
+}
+
+export async function updateUserName(name: string): Promise<void> {
+  const { userId } = await getAccount();
+  const { error } = await supabase.from("user").update({ name }).eq("id", userId);
+  if (error) fail(error, "Couldn't save your name.");
+}
+
+export async function getHousehold(): Promise<{ name: string; inviteCode: string }> {
+  const { householdId } = await getAccount();
+  const { data, error } = await supabase
+    .from("households")
+    .select("name, invite_code")
+    .eq("id", householdId)
+    .single();
+  if (error) fail(error, "Couldn't load your household.");
+  return { name: data.name, inviteCode: data.invite_code };
+}
+
+export async function renameHousehold(name: string): Promise<void> {
+  const { householdId } = await getAccount();
+  const { error } = await supabase.from("households").update({ name }).eq("id", householdId);
+  if (error) fail(error, "Couldn't rename your household.");
+}
+
+// Joins with an invite code, then removes the empty household made at first login
+// so the app uses the one they joined
+export async function joinHousehold(code: string): Promise<void> {
+  const { householdId: ownHouseholdId } = await getAccount();
+  const message = "That invite code didn't work. Check it and try again.";
+
+  const joined = await supabase.rpc("join_household", { code });
+  if (joined.error) fail(joined.error, message);
+  if (joined.data === ownHouseholdId) return;
+
+  const removed = await supabase.from("households").delete().eq("id", ownHouseholdId);
+  if (removed.error) fail(removed.error, "Joined, but couldn't remove your old household.");
+  account = null;
+}
+
+export type StarterItem = { name: string; category: string; storage: Storage };
+
+// Items picked during setup. The database fills in each expiration date from the category.
+export async function addStarterItems(items: StarterItem[]): Promise<void> {
+  if (items.length === 0) return;
+  const { userId, householdId } = await getAccount();
+  const { error } = await supabase.from("receipt_items").insert(
+    items.map((item) => ({
+      user_id: userId,
+      household_id: householdId,
+      item_name: item.name,
+      quantity: 1,
+      category: item.category,
+      storage: item.storage,
+    })),
+  );
+  if (error) fail(error, "Couldn't add your items.");
+}
+
 // Inventory ---------------------------------------------------------------
 
 type ItemRow = {

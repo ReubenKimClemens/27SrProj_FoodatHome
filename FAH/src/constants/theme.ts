@@ -22,6 +22,10 @@ export const Colors = {
   borderDefault: "#E7E4DF", // border/default
   borderFocus: "#457E3B", // border/focus
   buttonPrimary: "#0B8442", // brand/button on primary pill buttons
+  brandTint: "#E1F3DE", // brand/tint
+  bgSubtle: "#EEECE6", // bg/subtle
+  chipRest: "rgba(28, 26, 23, 0.04)", // state/rest
+  stepRest: "rgba(28, 26, 23, 0.12)", // alpha/ink-12
   brandButton: "#457E3B", // brand/button
   brandText: "#0B8442", // brand/text
   brandTintText: "#2E5627", // brand/tint-text
