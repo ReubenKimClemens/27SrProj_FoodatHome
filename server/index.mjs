@@ -13,14 +13,13 @@ const PORT = process.env.PORT ?? 3000;
 const CATEGORIES = [
   "Produce",
   "Dairy",
-  "Meat",
-  "Bakery",
-  "Pantry",
-  "Frozen",
-  "Beverages",
-  "Snacks",
-  "Household",
-  "Misc",
+  "Protein",
+  "Drinks",
+  "Spices",
+  "Dry Goods",
+  "Condiments",
+  "Leftovers",
+  "Other",
 ];
 
 const RECEIPT_TOOL = {
