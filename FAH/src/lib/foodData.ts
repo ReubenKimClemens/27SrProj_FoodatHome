@@ -160,9 +160,10 @@ type ItemRow = {
   notes: string | null;
   created_at: string;
   expires_on: string | null;
+  storage: Storage | null;
 };
 
-const ITEM_COLUMNS = "id, item_name, quantity, unit_name, unit_price, category, notes, created_at, expires_on";
+const ITEM_COLUMNS = "id, item_name, quantity, unit_name, unit_price, category, notes, created_at, expires_on, storage";
 
 // The database defaults unit_name to "Quantity", which the app shows as no unit
 function toInventoryItem(row: ItemRow): InventoryItem {
@@ -176,6 +177,7 @@ function toInventoryItem(row: ItemRow): InventoryItem {
     note: row.notes ?? "",
     createdAt: row.created_at,
     expiresOn: row.expires_on ?? undefined,
+    storage: row.storage ?? undefined,
   };
 }
 

@@ -1,58 +1,64 @@
-import { Image, type ImageSource } from "expo-image";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
 
-import { Colors, Fonts } from "@/constants/theme";
+import { Colors, Typography } from "@/constants/theme";
 
 type Props = {
   label: string;
   onPress: () => void;
+  variant?: "primary" | "secondary" | "danger";
   disabled?: boolean;
-  icon?: ImageSource;
+  style?: StyleProp<ViewStyle>;
 };
 
-// Full-width green pill from the Figma onboarding screens (Button-large, primary)
-export default function PillButton({ label, onPress, disabled = false, icon }: Props) {
+// Rounded button from the FaH Design System (sheet footers)
+export default function PillButton({ label, onPress, variant = "primary", disabled = false, style }: Props) {
   return (
     <Pressable
-      onPress={onPress}
-      disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed, disabled && styles.disabled]}
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [styles.base, styles[variant], disabled && styles.disabled, pressed && styles.pressed, style]}
     >
-      {icon ? <Image source={icon} tintColor={Colors.textOnAction} style={styles.icon} /> : null}
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, variant === "secondary" ? styles.labelDark : styles.labelLight]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  button: {
-    width: "100%",
-    minHeight: 48,
-    flexDirection: "row",
-    gap: 8,
-    paddingHorizontal: 24,
-    paddingVertical: 8,
+  base: {
+    height: 44,
+    paddingHorizontal: 22,
     borderRadius: 999,
-    backgroundColor: Colors.buttonPrimary,
     alignItems: "center",
     justifyContent: "center",
+    borderWidth: 1,
+  },
+  primary: {
+    backgroundColor: Colors.brandButton,
+    borderColor: Colors.brandButton,
+  },
+  secondary: {
+    backgroundColor: Colors.bgPageSecondary,
+    borderColor: Colors.borderSecondary,
+  },
+  danger: {
+    backgroundColor: Colors.errorText,
+    borderColor: Colors.errorText,
+  },
+  disabled: {
+    opacity: 0.4,
   },
   pressed: {
     opacity: 0.85,
   },
-  disabled: {
-    opacity: 0.5,
-  },
-  icon: {
-    width: 16,
-    height: 16,
-  },
   label: {
-    fontFamily: Fonts.nunitoBold,
-    fontSize: 16,
-    lineHeight: 20,
+    ...Typography.bodyMdBold,
+  },
+  labelLight: {
     color: Colors.textOnAction,
+  },
+  labelDark: {
+    color: Colors.textPrimary,
   },
 });

@@ -3,25 +3,10 @@ import type { ComponentProps } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Colors, Typography } from "@/constants/theme";
-import { getCategoryColor } from "@/lib/categories";
+import { getCategoryColor, getCategoryIcon } from "@/lib/categories";
 import type { Storage, UpcomingItem } from "@/lib/foodData";
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
-
-const CATEGORY_ICONS: Record<string, IconName> = {
-  Produce: "leaf",
-  Protein: "food-drumstick-outline",
-  Wheat: "bread-slice-outline",
-  Dairy: "cup-outline",
-  Drinks: "bottle-soda-outline",
-  Snacks: "cookie-outline",
-  Pantry: "package-variant",
-  Sauces: "bottle-tonic-outline",
-  Spices: "shaker-outline",
-  Leftover: "food-takeout-box-outline",
-  Frozen: "snowflake",
-  Misc: "basket-outline",
-};
 
 const STORAGE_ICONS: Record<Storage, IconName> = {
   Fridge: "fridge-outline",
@@ -46,7 +31,7 @@ export default function UpcomingItemRow({ item, isLast, onPress }: Props) {
       accessibilityLabel={`${item.name}, ${item.amount}, ${item.storage}`}
     >
       <View style={[styles.iconCircle, { backgroundColor: color.light }]}>
-        <MaterialCommunityIcons name={CATEGORY_ICONS[item.category] ?? "basket-outline"} size={22} color={color.dark} />
+        <MaterialCommunityIcons name={getCategoryIcon(item.category)} size={22} color={color.dark} />
       </View>
       <View style={styles.info}>
         <Text style={styles.name}>{item.name}</Text>
