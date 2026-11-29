@@ -77,6 +77,7 @@ function ChompForm({ item, onChomp }: { item: InventoryItem; onChomp: (result: C
 
       <View style={[styles.row, styles.divided]}>
         <Text style={styles.label}>Add to shopping list?</Text>
+        {/* TODO: save to a shopping list once the shopping list screen exists */}
         <Switch
           value={addToShoppingList}
           onValueChange={setAddToShoppingList}

@@ -14,14 +14,7 @@ import UndoToast from "@/components/UndoToast";
 import { Colors, Layout, Typography } from "@/constants/theme";
 import { getCategoryIcon } from "@/lib/categories";
 import { parseDateString, toDateString } from "@/lib/dates";
-import {
-  addInventoryItem,
-  addToShoppingList,
-  deleteInventoryItem,
-  errorMessage,
-  getInventory,
-  updateInventoryItem,
-} from "@/lib/foodData";
+import { addInventoryItem, deleteInventoryItem, errorMessage, getInventory, updateInventoryItem } from "@/lib/foodData";
 import { addedGroup, type InventoryItem } from "@/lib/inventory";
 
 // How long Undo is offered before a chomp or removal is saved
@@ -216,18 +209,14 @@ export default function InventoryScreen() {
     );
   }
 
-  function handleChomp(item: InventoryItem, { fraction, addToShoppingList: addToList }: ChompResult) {
+  function handleChomp(item: InventoryItem, { fraction }: ChompResult) {
     const left = Number((item.quantity * (1 - fraction)).toFixed(2));
     const usedValue = item.price * item.quantity * fraction;
     const updated = { ...item, quantity: left };
     changeWithUndo(
       [item],
       (items) => (left > 0 ? items.map((i) => (i.id === item.id ? updated : i)) : items.filter((i) => i.id !== item.id)),
-      async () => {
-        await (left > 0 ? updateInventoryItem(updated) : deleteInventoryItem(item.id));
-        // The chomp is saved by now, so a list problem only shows an error
-        if (addToList) await addToShoppingList(item.itemName).catch((e) => setError(errorMessage(e)));
-      },
+      () => (left > 0 ? updateInventoryItem(updated) : deleteInventoryItem(item.id)),
       {
         title: `Chomp chomp ${item.itemName}`,
         subtitle: usedValue > 0 ? `+$${usedValue.toFixed(2)} of food used.` : undefined,
