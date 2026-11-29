@@ -9,14 +9,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ButtonPair } from "@/components/Button";
 import { IconButton } from "@/components/IconButton";
 import { ItemModal } from "@/components/ItemModal";
-import { getTextFromImage } from "@/lib/mockApi";
+import { scanReceipt } from "@/lib/receiptApi";
 import { resetReceiptDraft } from "@/lib/receiptDraft";
-import { parseReceipt } from "@/lib/receiptParser";
 import { COLORS, RADIUS } from "@/lib/theme";
 import { itemFromForm } from "@/lib/useReceiptItemEditor";
 import { Fonts, Layout, Typography } from "@/constants/theme";
 
-const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.7 };
+const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.7, base64: true };
 
 export default function ScanScreen() {
   const [imageUri, setImageUri] = useState<string | null>(null);
@@ -24,21 +23,20 @@ export default function ScanScreen() {
   const [scanError, setScanError] = useState("");
   const [modalVisible, setModalVisible] = useState(false);
 
-  async function readReceipt(uri: string) {
-    setImageUri(uri);
-    setIsScanning(true);
-    setScanError("");
-    try {
-      const rawText = await getTextFromImage(uri);
-      const receipt = parseReceipt(rawText);
-      resetReceiptDraft(receipt);
-      router.push("/scan/scanned-items");
-    } catch (err) {
-      setScanError(err instanceof Error ? err.message : "Could not read the receipt.");
-    } finally {
-      setIsScanning(false);
-    }
+ async function readReceipt(asset: ImagePicker.ImagePickerAsset) {
+  setImageUri(asset.uri);
+  setIsScanning(true);
+  setScanError("");
+  try {
+    const { receipt } = await scanReceipt(asset);
+    resetReceiptDraft(receipt);
+    router.push("/scan/scanned-items");
+  } catch (err) {
+    setScanError(err instanceof Error ? err.message : "Could not read the receipt.");
+  } finally {
+    setIsScanning(false);
   }
+}
 
   async function takePhoto() {
     setScanError("");
@@ -62,7 +60,7 @@ export default function ScanScreen() {
   }
 
   async function readPickedImage(result: ImagePicker.ImagePickerResult) {
-    if (!result.canceled && result.assets[0]) await readReceipt(result.assets[0].uri);
+    if (!result.canceled && result.assets[0]) await readReceipt(result.assets[0]);
   }
 
   function close() {
