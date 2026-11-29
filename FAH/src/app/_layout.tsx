@@ -28,15 +28,18 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={!!user} redirectTo="/login">
+        <Stack.Protected guard={!!user} redirectTo="/welcome">
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="scan/index" />
           <Stack.Screen name="scan/manual-items" />
           <Stack.Screen name="scan/scanned-items" />
           <Stack.Screen name="scan/scanning-tips" />
         </Stack.Protected>
+        {/* Logged out: welcome, then phone number, then the texted code */}
         <Stack.Protected guard={!user} redirectTo="/">
+          <Stack.Screen name="welcome" />
           <Stack.Screen name="login" />
+          <Stack.Screen name="verify" />
         </Stack.Protected>
       </Stack>
     </GestureHandlerRootView>

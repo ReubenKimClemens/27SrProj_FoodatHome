@@ -1,13 +1,13 @@
-import { Image } from "expo-image";
-import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
+import { useState } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Button } from "@/components/Button";
-import { InputField } from "@/components/InputField";
-import { sendPhoneCode, verifyPhoneCode } from "@/lib/auth";
-import { COLORS, RADIUS, SHADOW } from "@/lib/theme";
-import { Layout, Typography } from "@/constants/theme";
+import BackButton from "@/components/BackButton";
+import PillButton from "@/components/PillButton";
+import { Colors, Fonts } from "@/constants/theme";
+import { sendPhoneCode } from "@/lib/auth";
+import { formatUsPhone, setPendingPhone } from "@/lib/phone";
 
 // US numbers only for now: 10 digits -> "+1XXXXXXXXXX".
 function toE164(input: string): string | null {
@@ -15,22 +15,16 @@ function toE164(input: string): string | null {
   return digits.length === 10 ? `+1${digits}` : null;
 }
 
-const RESEND_SECONDS = 30;
-
 export default function LoginScreen() {
   const [phoneInput, setPhoneInput] = useState("");
-  const [phone, setPhone] = useState<string | null>(null);
-  const [code, setCode] = useState("");
+  const [focused, setFocused] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  // Seconds until "Resend code" works again. Each text costs money.
-  const [resendIn, setResendIn] = useState(0);
 
-  useEffect(() => {
-    if (resendIn <= 0) return;
-    const timer = setTimeout(() => setResendIn((s) => s - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [resendIn]);
+  function goBack() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/welcome");
+  }
 
   async function run(action: () => Promise<void>) {
     setError("");
@@ -49,80 +43,65 @@ export default function LoginScreen() {
     if (!e164) return setError("Enter a 10-digit US phone number.");
     run(async () => {
       await sendPhoneCode(e164);
-      setPhone(e164);
-      setResendIn(RESEND_SECONDS);
+      setPendingPhone(e164);
+      router.push("/verify");
     });
-  }
-
-  function handleResend() {
-    if (!phone || busy || resendIn > 0) return;
-    run(async () => {
-      await sendPhoneCode(phone);
-      setResendIn(RESEND_SECONDS);
-    });
-  }
-
-  function handleVerify() {
-    if (!phone) return;
-    run(() => verifyPhoneCode(phone, code));
-  }
-
-  function changeNumber() {
-    setPhone(null);
-    setCode("");
-    setError("");
   }
 
   return (
     <SafeAreaView style={styles.screen}>
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Image source={require("@/assets/images/fah-text-logo.svg")} style={styles.logo} contentFit="contain" />
+          <BackButton onPress={goBack} />
 
-          <View style={styles.card}>
-            {phone === null ? (
-              <>
-                <Text style={styles.title}>Log in or sign up</Text>
-                <Text style={styles.subtitle}>We&apos;ll text you a code to confirm your number.</Text>
-                <InputField
-                  label="Phone Number"
-                  value={phoneInput}
-                  onChangeText={setPhoneInput}
-                  placeholder="(555) 123-4567"
-                  keyboardType="phone-pad"
-                  autoComplete="tel"
-                  textContentType="telephoneNumber"
-                  error={error}
-                />
-                <Button label="Send Code" onPress={handleSendCode} disabled={busy} />
-              </>
+          <View style={styles.titleBlock}>
+            <Text style={styles.title} accessibilityRole="header">
+              What’s your phone number?
+            </Text>
+            <Text style={styles.subtitle}>We’ll text you a code to log in. No password to remember.</Text>
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Phone number</Text>
+            <View style={[styles.input, focused && styles.inputFocused, error ? styles.inputError : null]}>
+              <Text style={styles.prefix}>US +1</Text>
+              <View style={styles.prefixDivider} />
+              <TextInput
+                value={phoneInput}
+                onChangeText={(text) => setPhoneInput(formatUsPhone(text))}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                onSubmitEditing={handleSendCode}
+                placeholder="(215) 555-0134"
+                placeholderTextColor={Colors.textFaint}
+                keyboardType="phone-pad"
+                autoComplete="tel-national"
+                textContentType="telephoneNumber"
+                returnKeyType="send"
+                style={styles.textInput}
+                accessibilityLabel="Phone number"
+              />
+            </View>
+            {error ? (
+              <Text style={styles.error} accessibilityLiveRegion="polite">
+                {error}
+              </Text>
             ) : (
-              <>
-                <Text style={styles.title}>Enter your code</Text>
-                <Text style={styles.subtitle}>Sent to {phone}</Text>
-                <InputField
-                  label="6-Digit Code"
-                  value={code}
-                  onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 6))}
-                  placeholder="123456"
-                  keyboardType="number-pad"
-                  autoComplete="sms-otp"
-                  textContentType="oneTimeCode"
-                  maxLength={6}
-                  error={error}
-                />
-                <Button label="Verify" onPress={handleVerify} disabled={busy || code.length !== 6} />
-                <View style={styles.linkRow}>
-                  <Text style={[styles.link, resendIn > 0 && styles.linkDisabled]} onPress={handleResend}>
-                    {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
-                  </Text>
-                  <Text style={styles.link} onPress={busy ? undefined : changeNumber}>
-                    Change number
-                  </Text>
-                </View>
-              </>
+              <Text style={styles.helper}>We only use your number to log you in.{"\n"}We never share it.</Text>
             )}
           </View>
+
+          <View style={styles.action}>
+            <PillButton label={busy ? "Sending…" : "Send code"} onPress={handleSendCode} disabled={busy} />
+            <Text style={styles.caption}>Message and data rates may apply.</Text>
+          </View>
+
+          {/* Google and Apple sign in come later, once they're set up in Supabase */}
+
+          <Text style={styles.terms}>
+            By continuing, you agree to our <Text style={styles.termsLink}>Terms</Text> and acknowledge our{" "}
+            <Text style={styles.termsLink}>Privacy Policy</Text>.
+          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -132,46 +111,106 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: COLORS.pagePrimary,
+    backgroundColor: Colors.bgPage,
   },
   content: {
     flexGrow: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: Layout.pagePadding,
-    paddingVertical: 32,
-    gap: 32,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 24,
+    gap: 20,
   },
-  logo: {
-    width: 200,
-    height: 110,
-  },
-  card: {
-    width: "100%",
-    maxWidth: 360,
-    backgroundColor: COLORS.pageSecondary,
-    borderRadius: RADIUS.card,
-    padding: 24,
-    gap: 16,
-    ...SHADOW,
+  titleBlock: {
+    gap: 8,
   },
   title: {
-    ...Typography.titleMd,
-    color: COLORS.textDefault,
+    fontFamily: Fonts.quicksandBold,
+    fontSize: 28,
+    lineHeight: 34,
+    color: Colors.textPrimary,
   },
   subtitle: {
-    ...Typography.bodySm,
-    color: COLORS.textSecondary,
+    fontFamily: Fonts.nunitoMedium,
+    fontSize: 16,
+    lineHeight: 24,
+    color: Colors.textMuted,
   },
-  linkRow: {
+  field: {
+    gap: 8,
+  },
+  label: {
+    fontFamily: Fonts.nunitoBold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: Colors.textPrimary,
+  },
+  input: {
+    height: 48,
     flexDirection: "row",
-    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.borderDefault,
+    backgroundColor: Colors.bgPageSecondary,
   },
-  link: {
-    ...Typography.bodySmBold,
-    color: COLORS.brandPrimary,
+  inputFocused: {
+    borderWidth: 2,
+    borderColor: Colors.borderFocus,
   },
-  linkDisabled: {
-    color: COLORS.textSecondary,
+  inputError: {
+    borderColor: Colors.errorText,
+  },
+  prefix: {
+    fontFamily: Fonts.nunitoMedium,
+    fontSize: 16,
+    lineHeight: 24,
+    color: Colors.textPrimary,
+  },
+  prefixDivider: {
+    width: 1,
+    height: 24,
+    backgroundColor: Colors.borderDefault,
+  },
+  textInput: {
+    flex: 1,
+    fontFamily: Fonts.nunitoMedium,
+    fontSize: 16,
+    color: Colors.textPrimary,
+  },
+  helper: {
+    fontFamily: Fonts.nunitoMedium,
+    fontSize: 14,
+    lineHeight: 20,
+    color: Colors.textMuted,
+  },
+  error: {
+    fontFamily: Fonts.nunitoMedium,
+    fontSize: 14,
+    lineHeight: 20,
+    color: Colors.errorText,
+  },
+  action: {
+    gap: 8,
+  },
+  caption: {
+    fontFamily: Fonts.nunitoMedium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: Colors.textMuted,
+    textAlign: "center",
+  },
+  terms: {
+    marginTop: "auto",
+    fontFamily: Fonts.nunitoMedium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: Colors.textFaint,
+    textAlign: "center",
+  },
+  termsLink: {
+    color: Colors.textMuted,
+    textDecorationLine: "underline",
   },
 });

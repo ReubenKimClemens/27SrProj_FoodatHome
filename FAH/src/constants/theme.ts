@@ -16,6 +16,12 @@ export const Colors = {
   progressTrack: "rgba(120, 120, 120, 0.20)",
   // FaH Design System (Figma). Names follow the Figma variables they come from.
   textPrimary: "#1C1A17", // text/primary
+  textMuted: "#6B6963", // text/secondary
+  textFaint: "#83807A", // border/strong, also small print
+  bgPage: "#FAF9F7", // bg/page
+  borderDefault: "#E7E4DF", // border/default
+  borderFocus: "#457E3B", // border/focus
+  buttonPrimary: "#0B8442", // brand/button on primary pill buttons
   brandButton: "#457E3B", // brand/button
   brandText: "#0B8442", // brand/text
   brandTintText: "#2E5627", // brand/tint-text
