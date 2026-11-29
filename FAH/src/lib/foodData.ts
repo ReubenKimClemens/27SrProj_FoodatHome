@@ -30,7 +30,12 @@ async function findOrCreateUserId(authId: string, email: string | undefined): Pr
   if (found.error) fail(found.error, message);
   if (found.data) return found.data.id;
 
-  const created = await supabase.from("user").insert({ auth_id: authId, email }).select("id").single();
+  // Phone logins come back with email "" and user.email is unique, so save null instead
+  const created = await supabase
+    .from("user")
+    .insert({ auth_id: authId, email: email || null })
+    .select("id")
+    .single();
   if (created.error) fail(created.error, message);
   return created.data.id;
 }
