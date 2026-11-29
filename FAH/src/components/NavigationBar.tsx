@@ -1,127 +1,139 @@
 import { Image, type ImageSource } from "expo-image";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
-import { Colors, Fonts, Shadows } from "@/constants/theme";
+import { Colors, Shadows } from "@/constants/theme";
+import { setNavHeight, setQuickActionsOpen, useQuickActions } from "@/lib/quickActions";
 
-type NavIcons = { active: ImageSource; inactive: ImageSource };
-
-const ICONS: Record<string, NavIcons> = {
-  index: {
-    active: require("@/assets/icons/nav_home_active.svg"),
-    inactive: require("@/assets/icons/nav_home_inactive.svg"),
-  },
-  inventory: {
-    active: require("@/assets/icons/nav_inventory_active.svg"),
-    inactive: require("@/assets/icons/nav_inventory_inactive.svg"),
-  },
-  metrics: {
-    active: require("@/assets/icons/nav_metrics_active.svg"),
-    inactive: require("@/assets/icons/nav_metrics_inactive.svg"),
-  },
-  profile: {
-    active: require("@/assets/icons/nav_profile_active.svg"),
-    inactive: require("@/assets/icons/nav_profile_inactive.svg"),
-  },
+// Outline icons exported from the FaH Design System tab bar. Active tabs tint them green.
+const ICONS: Record<string, ImageSource> = {
+  index: require("@/assets/icons/tab_home.svg"),
+  inventory: require("@/assets/icons/tab_inventory.svg"),
+  metrics: require("@/assets/icons/tab_metrics.svg"),
+  profile: require("@/assets/icons/tab_profile.svg"),
 };
 
 const SCAN_ROUTE = "receipt";
 
 export default function NavigationBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+  const { open: quickActionsOpen } = useQuickActions();
+
   return (
-    <View style={[styles.navbar, { paddingBottom: 16 + insets.bottom }]}>
-      {state.routes.map((route, index) => {
-        const { options } = descriptors[route.key];
-        const label = options.title ?? route.name;
-        const isFocused = state.index === index;
-        const isScan = route.name === SCAN_ROUTE;
+    <View
+      style={[
+        styles.wrapper,
+        { paddingBottom: Math.max(insets.bottom, 16) },
+        // Dim around the bar while the menu is open so only the bar stays bright
+        quickActionsOpen && { backgroundColor: Colors.scrimOnPage },
+      ]}
+      onLayout={(e) => setNavHeight(e.nativeEvent.layout.height)}
+    >
+      <View style={styles.navbar}>
+        {state.routes.map((route, index) => {
+          const { options } = descriptors[route.key];
+          const label = options.title ?? route.name;
+          const isFocused = state.index === index;
 
-        function onPress() {
-          const event = emitter.emit({
-            type: "tabPress",
-            target: route.key,
-            canPreventDefault: true,
-          });
-          if (!isFocused && !event.defaultPrevented) {
-            navigateToTab(route.key);
+          function onPress() {
+            setQuickActionsOpen(false);
+            const event = emitter.emit({
+              type: "tabPress",
+              target: route.key,
+              canPreventDefault: true,
+            });
+            if (!isFocused && !event.defaultPrevented) {
+              navigateToTab(route.key);
+            }
           }
-        }
 
-        return (
-          <Pressable
-            key={route.key}
-            onPress={onPress}
-            style={styles.navItem}
-            accessibilityRole="tab"
-            accessibilityLabel={label}
-            accessibilityState={{ selected: isFocused }}
-          >
-            {isScan ? (
-              <View style={styles.scanIcon}>
-                <Image
-                  source={require("@/assets/icons/nav_receipt.svg")}
-                  tintColor={Colors.textOnAction}
-                  contentFit="contain"
-                  style={styles.scanImage}
-                />
+          if (route.name === SCAN_ROUTE) {
+            return (
+              <View key={route.key} style={styles.tab}>
+                <Pressable
+                  onPress={() => setQuickActionsOpen(!quickActionsOpen)}
+                  style={({ pressed }) => [styles.scanButton, pressed && styles.pressed]}
+                  accessibilityRole="button"
+                  accessibilityLabel={quickActionsOpen ? "Close quick actions" : "Open quick actions"}
+                  accessibilityState={{ expanded: quickActionsOpen }}
+                >
+                  <Image source={require("@/assets/icons/tab_plus.svg")} style={styles.plusIcon} />
+                </Pressable>
               </View>
-            ) : (
-              <View style={styles.iconWrapper}>
-                <Image
-                  source={isFocused ? ICONS[route.name]?.active : ICONS[route.name]?.inactive}
-                  contentFit="contain"
-                  style={styles.navImage}
-                />
-              </View>
-            )}
-            <Text style={styles.navLabel}>{label}</Text>
-          </Pressable>
-        );
-      })}
+            );
+          }
+
+          return (
+            <Pressable
+              key={route.key}
+              onPress={onPress}
+              style={styles.tab}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: isFocused }}
+            >
+              {isFocused ? <View style={styles.selection} /> : null}
+              <Image
+                source={ICONS[route.name]}
+                tintColor={isFocused ? Colors.iconBrand : Colors.iconPrimary}
+                style={styles.icon}
+              />
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrapper: {
+    paddingTop: 16,
+    paddingHorizontal: 18,
+    backgroundColor: Colors.bgPagePrimary,
+  },
   navbar: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    paddingTop: 16,
-    paddingHorizontal: 16,
+    alignItems: "center",
+    paddingVertical: 4,
+    paddingHorizontal: 2,
+    borderRadius: 999,
     backgroundColor: Colors.bgPageSecondary,
-    boxShadow: Shadows.navBar,
+    boxShadow: Shadows.tabBar,
   },
-  navItem: {
-    alignItems: "center",
-    gap: 4,
-  },
-  iconWrapper: {
-    width: 50,
-    height: 50,
+  tab: {
+    flex: 1,
+    height: 42,
     alignItems: "center",
     justifyContent: "center",
   },
-  navImage: {
-    width: 28,
-    height: 28,
+  selection: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 4,
+    right: 4,
+    borderRadius: 999,
+    backgroundColor: Colors.tabSelection,
   },
-  scanIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: Colors.brandPrimary,
+  icon: {
+    width: 25,
+    height: 25,
+  },
+  scanButton: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: Colors.brandButton,
     alignItems: "center",
     justifyContent: "center",
+    boxShadow: Shadows.tabPlus,
   },
-  scanImage: {
-    width: 32,
-    height: 32,
+  plusIcon: {
+    width: 37,
+    height: 37,
   },
-  navLabel: {
-    color: Colors.textDefault,
-    fontFamily: Fonts.nunitoMedium,
-    fontSize: 14,
-    lineHeight: 20,
+  pressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.96 }],
   },
 });
