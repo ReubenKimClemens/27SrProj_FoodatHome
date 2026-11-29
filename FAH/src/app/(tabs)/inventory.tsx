@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,7 +10,8 @@ import { IconButton } from "@/components/IconButton";
 import { ItemModal, type ItemFormData } from "@/components/ItemModal";
 import { SwipeableItem } from "@/components/SwipeableItem";
 import { CATEGORIES } from "@/lib/categories";
-import { addInventoryItem, deleteInventoryItem, getInventory, updateInventoryItem } from "@/lib/foodData";
+import { parseDateString, toDateString } from "@/lib/dates";
+import { addInventoryItem, deleteInventoryItem, errorMessage, getInventory, updateInventoryItem } from "@/lib/foodData";
 import type { InventoryItem } from "@/lib/inventory";
 import { COLORS, RADIUS } from "@/lib/theme";
 import { Layout, Typography } from "@/constants/theme";
@@ -18,14 +19,7 @@ import { Layout, Typography } from "@/constants/theme";
 type SortOrder = "Newest First" | "Oldest First";
 
 function dateInputToIso(value: string): string | null {
-  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) return null;
-  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).toISOString();
-}
-
-function isoToDateInput(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return parseDateString(value)?.toISOString() ?? null;
 }
 
 function fieldsFromForm(data: ItemFormData) {
@@ -37,10 +31,6 @@ function fieldsFromForm(data: ItemFormData) {
     price: data.price,
     note: data.note,
   };
-}
-
-function errorMessage(e: unknown): string {
-  return e instanceof Error ? e.message : "Something went wrong.";
 }
 
 export default function InventoryScreen() {
@@ -55,6 +45,14 @@ export default function InventoryScreen() {
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
   const [lastAddedItem, setLastAddedItem] = useState<InventoryItem | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // "Add item" in the quick actions menu opens this screen with ?add=1
+  const { add } = useLocalSearchParams<{ add?: string }>();
+  const showAddModal = addModalOpen || add === "1";
+
+  function closeAddModal() {
+    setAddModalOpen(false);
+    if (add) router.setParams({ add: undefined });
+  }
 
   const query = searchQuery.trim().toLowerCase();
   const filteredAndSortedItems = allItems
@@ -256,16 +254,16 @@ export default function InventoryScreen() {
       ) : null}
 
       <ItemModal
-        visible={addModalOpen}
+        visible={showAddModal}
         title="Add New Item"
-        onClose={() => setAddModalOpen(false)}
+        onClose={closeAddModal}
         onSubmit={handleAdd}
       />
 
       <ItemModal
         visible={editingItem !== null}
         title="Edit Item"
-        initialData={editingItem && { ...editingItem, date: isoToDateInput(editingItem.createdAt) }}
+        initialData={editingItem && { ...editingItem, date: toDateString(new Date(editingItem.createdAt)) }}
         onClose={() => setEditingItem(null)}
         onSubmit={handleEdit}
         onDelete={() => editingItem && handleDelete(editingItem.id)}

@@ -7,6 +7,8 @@ export type InventoryItem = {
   price: number;
   note: string;
   createdAt: string;
+  // YYYY-MM-DD. Left out on new items so the database picks one from the category.
+  expiresOn?: string;
 };
 
 export function getDaysSinceAdded(date: string): number {
