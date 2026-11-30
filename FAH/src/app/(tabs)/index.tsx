@@ -6,6 +6,7 @@ import BudgetCard from "@/components/BudgetCard";
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/SectionCard";
 import { Colors, Fonts } from "@/constants/theme";
+import { COLORS } from "@/lib/theme";
 import {
   activeBudget,
   inventoryCounts,
@@ -27,6 +28,8 @@ const inventoryRows: { key: keyof InventoryCounts; label: string }[] = [
   { key: "frozen", label: "Frozen" },
   { key: "misc", label: "Misc" },
 ];
+
+const shoppingLists = [{ id: 1, name: "Weekly groceries run", bought: 3, total: 7 }];
 
 export default function Index() {
   const [budget, setBudget] = useState(activeBudget.budget_amount);
@@ -59,6 +62,23 @@ export default function Index() {
                   <Text style={[styles.bodyMd, styles.itemText]}>{inventoryCounts[row.key]}</Text>
                 </View>
               ))}
+          </View>
+        </SectionCard>
+        <SectionCard title="shopping lists" linkText="All lists" linkHref="/lists">
+          <View style={styles.listsContent}>
+            {shoppingLists.map((list) => (
+              <View key={list.id} style={styles.listItem}>
+                <Text style={[styles.bodyMdBold, styles.listName]}>{list.name}</Text>
+                <View style={styles.progressRow}>
+                  <View style={styles.track}>
+                    <View style={[styles.fill, { width: `${(list.bought / list.total) * 100}%` }]} />
+                  </View>
+                  <Text style={[styles.bodyMd, styles.itemText]}>
+                    {list.bought}/{list.total} bought
+                  </Text>
+                </View>
+              </View>
+            ))}
           </View>
         </SectionCard>
       </ScrollView>
@@ -99,5 +119,23 @@ const styles = StyleSheet.create({
   },
   itemText: {
     color: Colors.textSecondary,
+  },
+  listsContent: { gap: 16 },
+  listItem: { gap: 8 },
+  progressRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  track: {
+    flex: 1,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#E8E8E8",
+    overflow: "hidden",
+  },
+  fill: {
+    height: "100%",
+    borderRadius: 4,
+    backgroundColor: COLORS.brandPrimary,
+  },
+  listName: {
+    color: COLORS.textDefault,
   },
 });
