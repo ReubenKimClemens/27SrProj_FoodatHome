@@ -1,4 +1,3 @@
-import type { ReceiptItem } from "./receiptParser";
 
 const SAMPLE_RECEIPT_TEXT = `WALMART
 Save money. Live better.
@@ -19,9 +18,4 @@ export async function getTextFromImage(imageUri: string): Promise<string> {
   await wait(1200);
   if (!imageUri) throw new Error("No image to read.");
   return SAMPLE_RECEIPT_TEXT;
-}
-
-export async function saveReceiptItems(items: ReceiptItem[]): Promise<void> {
-  await wait(500);
-  console.log(`[mockApi] Would save ${items.length} receipt item(s):`, items);
 }

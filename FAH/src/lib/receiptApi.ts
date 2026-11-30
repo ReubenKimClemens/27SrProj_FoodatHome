@@ -1,9 +1,11 @@
+import { CATEGORIES } from "./categories";
+import { fromUsDateString } from "./dates";
 import { getTextFromImage } from "./mockApi";
 import { parseReceipt, type ParsedReceipt, type ReceiptItem } from "./receiptParser";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
-type ServerItem = Pick<ReceiptItem, "itemName" | "quantity" | "price" | "category">;
+type ServerItem = Pick<ReceiptItem, "itemName" | "quantity" | "unit" | "price" | "category">;
 
 type ServerResponse = {
   receipt: { storeName: string; date: string; total: number | null; items: ServerItem[] };
@@ -46,22 +48,26 @@ export async function scanReceipt(image: ScanImage): Promise<ScanResult> {
   }
 
   const stamp = Date.now();
-  const items: ReceiptItem[] = data.receipt.items.map((it, i) => ({
-    id: stamp + i,
-    itemName: it.itemName,
-    quantity: it.quantity,
-    price: it.price,
-    category: it.category || "Misc",
-    unit: "",
-    date: "",
-    note: "",
-  }));
+  const items: ReceiptItem[] = data.receipt.items.map((it, i) => {
+    const quantity = it.quantity > 0 ? it.quantity : 1;
+    return {
+      id: stamp + i,
+      itemName: it.itemName,
+      quantity,
+      // The server sends the printed line price; the app stores the price of one
+      price: Math.round((it.price / quantity) * 100) / 100,
+      category: CATEGORIES.find((c) => c === it.category) ?? "Misc",
+      unit: it.unit ?? "",
+      date: "",
+      note: "",
+    };
+  });
 
   return {
     receipt: {
       storeName: data.receipt.storeName,
-      date: data.receipt.date,
-      total: data.receipt.total ?? 0,
+      date: fromUsDateString(data.receipt.date),
+      total: data.receipt.total,
       items,
     },
     needsReview: data.needsReview,

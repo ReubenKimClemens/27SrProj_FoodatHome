@@ -43,8 +43,8 @@ export default function RootLayout() {
         <Stack.Protected guard={inApp} redirectTo={user ? "/setup/name" : "/welcome"}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="scan/index" />
-          <Stack.Screen name="scan/manual-items" />
           <Stack.Screen name="scan/scanned-items" />
+          <Stack.Screen name="scan/done" />
           <Stack.Screen name="scan/scanning-tips" />
         </Stack.Protected>
         {/* Logged in for the first time: name, household, budget, pantry, all set */}

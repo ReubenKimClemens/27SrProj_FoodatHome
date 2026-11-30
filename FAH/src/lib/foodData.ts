@@ -1,7 +1,7 @@
 // All Supabase reads and writes for the inventory, home and scan screens.
 // Data belongs to a household, so every query is scoped to the user's household.
-import { CATEGORIES, type Category } from "@/lib/categories";
-import { toDateString } from "@/lib/dates";
+import { CATEGORIES, type Category, type Storage } from "@/lib/categories";
+import { parseDateString, toDateString } from "@/lib/dates";
 import type { InventoryItem } from "@/lib/inventory";
 import type { ReceiptItem } from "@/lib/receiptParser";
 import { supabase } from "@/lib/supabase";
@@ -10,6 +10,8 @@ import { supabase } from "@/lib/supabase";
 export function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : "Something went wrong.";
 }
+
+export type { Storage };
 
 // Logs the real Supabase error for us and throws a short one for the screen
 function fail(error: { message: string }, message: string): never {
@@ -340,7 +342,6 @@ export async function getUserName(): Promise<string | null> {
 // expires_on and storage are filled in by the database from the item's category
 // (supabase/migrations/20261130000000_item_expiration.sql).
 
-export type Storage = "Fridge" | "Freezer" | "Pantry";
 
 export type UpcomingItem = {
   id: string;
@@ -479,8 +480,7 @@ export async function saveReceipt({ storeName, date, total, items }: NewReceipt)
   const { userId, householdId } = await getAccount();
   const message = "Couldn't save your receipt.";
 
-  const parsedDate = new Date(date);
-  const purchasedAt = isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
+  const purchasedAt = parseDateString(date) ?? new Date();
   const receiptTotal = total ?? items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   const receipt = await supabase
@@ -516,17 +516,5 @@ export async function saveReceipt({ storeName, date, total, items }: NewReceipt)
     await supabase.from("receipts").delete().eq("id", receiptId);
     fail(error, message);
   }
-
-  // The receipt is already saved, so a budget problem shouldn't show as a failed save
-  try {
-    const budget = await getActiveBudget();
-    if (budget) await updateBudgetSpent(budget.id, budget.spent + receiptTotal);
-  } catch {
-    // Already logged by fail()
-  }
-}
-
-async function updateBudgetSpent(id: number, spent: number): Promise<void> {
-  const { error } = await supabase.from("budgets").update({ total_spent: spent }).eq("id", id);
-  if (error) fail(error, "Couldn't update your budget.");
+  // Home works out this month's spending from receipts, so no budget total to update here
 }

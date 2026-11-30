@@ -12,7 +12,7 @@ export type ReceiptItem = {
 export type ParsedReceipt = {
   storeName: string;
   date: string;
-  total: number;
+  total: number | null;
   items: ReceiptItem[];
 };
 
