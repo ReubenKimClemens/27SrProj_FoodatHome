@@ -1,0 +1,4 @@
+project_id = "food-at-home"
+
+[functions.parse-receipt]
+verify_jwt = true

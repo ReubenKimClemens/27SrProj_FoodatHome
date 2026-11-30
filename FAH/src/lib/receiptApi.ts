@@ -1,9 +1,9 @@
+import { FunctionsFetchError, FunctionsHttpError } from "@supabase/supabase-js";
+
 import { CATEGORIES } from "./categories";
 import { fromUsDateString } from "./dates";
-import { getTextFromImage } from "./mockApi";
-import { parseReceipt, type ParsedReceipt, type ReceiptItem } from "./receiptParser";
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
+import type { ParsedReceipt, ReceiptItem } from "./receiptParser";
+import { supabase } from "./supabase";
 
 type ServerItem = Pick<ReceiptItem, "itemName" | "quantity" | "unit" | "price" | "category">;
 
@@ -19,30 +19,24 @@ export type ScanResult = {
   needsReview: boolean;
 };
 
-export async function scanReceipt(image: ScanImage): Promise<ScanResult> {
-  if (!API_URL) {
-    const text = await getTextFromImage(image.uri);
-    return { receipt: parseReceipt(text), needsReview: false };
+// The function explains what went wrong, like a receipt that's too long
+async function scanError(error: unknown): Promise<string> {
+  if (error instanceof FunctionsFetchError) return "Can't reach the receipt scanner. Check your connection.";
+  if (error instanceof FunctionsHttpError) {
+    const body = await error.context.json().catch(() => null);
+    if (typeof body?.error === "string") return body.error;
   }
+  return "Could not read the receipt. Please try again.";
+}
 
+export async function scanReceipt(image: ScanImage): Promise<ScanResult> {
   if (!image.base64) throw new Error("Could not read that photo. Please try again.");
 
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}/parse-receipt`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        imageBase64: image.base64,
-        mediaType: image.mimeType ?? "image/jpeg",
-      }),
-    });
-  } catch {
-    throw new Error("Can't reach the receipt scanner. Check your connection.");
-  }
-  if (!res.ok) throw new Error("Could not read the receipt. Please try again.");
+  const { data, error } = await supabase.functions.invoke<ServerResponse>("parse-receipt", {
+    body: { imageBase64: image.base64 },
+  });
+  if (error || !data) throw new Error(await scanError(error));
 
-  const data = (await res.json()) as ServerResponse;
   if (data.receipt.items.length === 0) {
     throw new Error("We couldn't find a receipt in that photo. Try again with better lighting.");
   }
