@@ -63,3 +63,13 @@ const CATEGORY_ICONS: Record<string, CategoryIconName> = {
 export function getCategoryIcon(category: string): CategoryIconName {
   return CATEGORY_ICONS[category] ?? "basket-outline";
 }
+
+export type Storage = "Fridge" | "Freezer" | "Pantry";
+
+// Where an item is usually kept. Matches default_storage() in the database
+// (supabase/migrations/20261130000000_item_expiration.sql).
+export function defaultStorage(category: string): Storage {
+  if (category === "Frozen") return "Freezer";
+  if (["Produce", "Protein", "Dairy", "Drinks", "Leftover"].includes(category)) return "Fridge";
+  return "Pantry";
+}

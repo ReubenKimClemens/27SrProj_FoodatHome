@@ -10,21 +10,27 @@ const MODEL = process.env.CLAUDE_MODEL ?? "claude-sonnet-5-5";
 const PORT = process.env.PORT ?? 3000;
 
 
+// Same 12 categories as the app (FAH/src/lib/categories.ts)
 const CATEGORIES = [
   "Produce",
-  "Dairy",
   "Protein",
+  "Wheat",
+  "Dairy",
   "Drinks",
+  "Snacks",
+  "Pantry",
+  "Sauces",
   "Spices",
-  "Dry Goods",
-  "Condiments",
-  "Leftovers",
-  "Other",
+  "Leftover",
+  "Frozen",
+  "Misc",
 ];
 
 const RECEIPT_TOOL = {
   name: "record_receipt",
   description: "Record the data read from a photo of a store receipt.",
+  // Strict makes Claude's answer match this schema exactly
+  strict: true,
   input_schema: {
     type: "object",
     properties: {
@@ -39,15 +45,18 @@ const RECEIPT_TOOL = {
           type: "object",
           properties: {
             itemName: { type: "string", description: "Item name as printed (fix only obvious misreads)." },
-            quantity: { type: "integer", minimum: 1 },
+            quantity: { type: "number", description: "How many were bought, at least 1. Weight for items sold by weight." },
+            unit: { type: "string", description: "Unit printed for the quantity, like lb, oz or gal. Empty string if none." },
             price: { type: "number", description: "Printed LINE price for the whole quantity, not the unit price." },
             category: { type: "string", enum: CATEGORIES },
           },
-          required: ["itemName", "quantity", "price", "category"],
+          required: ["itemName", "quantity", "unit", "price", "category"],
+          additionalProperties: false,
         },
       },
     },
     required: ["storeName", "date", "subtotal", "tax", "total", "items"],
+    additionalProperties: false,
   },
 };
 
@@ -58,7 +67,8 @@ Rules:
 - If a line shows a quantity (for example "2 x LARGE EGGS 12CT 5.96"), quantity is 2 and price is the printed line price 5.96.
 - Coupons and discounts are their own item with a NEGATIVE price.
 - Never guess. If an item or number is unreadable, leave that item out (or use null for subtotal/tax/total).
-- If the image is not a receipt, return empty strings, null numbers, and an empty items array.`;
+- If the image is not a receipt, return empty strings, null numbers, and an empty items array.
+- Category guide: Protein = meat, fish, eggs, tofu. Wheat = bread, pasta, tortillas, cereal. Pantry = rice, beans, canned and dry goods. Sauces = condiments and dressings. Leftover = prepared or ready-to-eat meals. Frozen = anything sold frozen. Misc = non-food.`;
 
 const round2 = (n) => Math.round(n * 100) / 100;
 

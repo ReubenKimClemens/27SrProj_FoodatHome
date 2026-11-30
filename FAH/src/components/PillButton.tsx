@@ -1,3 +1,4 @@
+import { Image, type ImageSource } from "expo-image";
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
 
 import { Colors, Typography } from "@/constants/theme";
@@ -8,10 +9,11 @@ type Props = {
   variant?: "primary" | "secondary" | "danger";
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
+  icon?: ImageSource;
 };
 
 // Rounded button from the FaH Design System (sheet footers)
-export default function PillButton({ label, onPress, variant = "primary", disabled = false, style }: Props) {
+export default function PillButton({ label, onPress, variant = "primary", disabled = false, style, icon }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -20,6 +22,13 @@ export default function PillButton({ label, onPress, variant = "primary", disabl
       disabled={disabled}
       style={({ pressed }) => [styles.base, styles[variant], disabled && styles.disabled, pressed && styles.pressed, style]}
     >
+      {icon ? (
+        <Image
+          source={icon}
+          tintColor={variant === "secondary" ? Colors.textPrimary : Colors.textOnAction}
+          style={styles.icon}
+        />
+      ) : null}
       <Text style={[styles.label, variant === "secondary" ? styles.labelDark : styles.labelLight]}>{label}</Text>
     </Pressable>
   );
@@ -30,9 +39,15 @@ const styles = StyleSheet.create({
     height: 44,
     paddingHorizontal: 22,
     borderRadius: 999,
+    flexDirection: "row",
+    gap: 8,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
+  },
+  icon: {
+    width: 16,
+    height: 16,
   },
   primary: {
     backgroundColor: Colors.brandButton,
