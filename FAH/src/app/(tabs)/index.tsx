@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -30,6 +30,7 @@ import {
 } from "@/lib/foodData";
 import type { InventoryItem } from "@/lib/inventory";
 import { randomTip } from "@/lib/tips";
+
 
 export default function HomeScreen() {
   const [userName, setUserName] = useState<string | null>(null);
@@ -145,9 +146,18 @@ export default function HomeScreen() {
             ) : null}
             <UpcomingItems items={upcomingItems} loading={loading} onPressItem={(item) => openItem(item.id)} />
           </HomeSection>
-
-          <HomeSection title="Shopping Lists" linkText="All lists">
-            <ShoppingListCard lists={shoppingLists} />
+          <HomeSection
+            title="Shopping Lists"
+            linkText="All lists"
+            onPressLink={() => router.push("/lists")}
+          >
+            <ShoppingListCard
+              lists={shoppingLists}
+              onPressList={(list) =>
+                router.push({ pathname: "/lists/[id]", params: { id: list.id, name: list.name } })
+              }
+              onAddList={() => router.push({ pathname: "/lists/[id]", params: { id: "new" } })}
+            />
           </HomeSection>
 
           {/* Hidden until loaded so it doesn't flash "$0 of $0" first */}
